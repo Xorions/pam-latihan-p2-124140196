@@ -8,13 +8,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.navigation.toRoute
+import kotlinx.serialization.Serializable
 
 private data class Item(val id: Int, val nama: String)
+
+@Serializable
+private data object DaftarRoute
+
+@Serializable
+private data class DetailRoute(val itemId: Int)
 
 private val daftarItem = listOf(
     Item(1, "Buku Kotlin"),
@@ -26,14 +32,11 @@ private val daftarItem = listOf(
 fun Handson2Screen() {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = "home") {
-        composable("home") { HomeListScreen(navController) }
-        composable(
-            route = "detail/{itemId}",
-            arguments = listOf(navArgument("itemId") { type = NavType.IntType })
-        ) { backStackEntry ->
-            val itemId = backStackEntry.arguments?.getInt("itemId") ?: -1
-            DetailItemScreen(navController, itemId)
+    NavHost(navController = navController, startDestination = DaftarRoute) {
+        composable<DaftarRoute> { HomeListScreen(navController) }
+        composable<DetailRoute> { backStackEntry ->
+            val detail = backStackEntry.toRoute<DetailRoute>()
+            DetailItemScreen(navController, detail.itemId)
         }
     }
 }
@@ -43,7 +46,7 @@ private fun HomeListScreen(navController: NavHostController) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Daftar Item")
         daftarItem.forEach { item ->
-            Button(onClick = { navController.navigate("detail/${item.id}") }) {
+            Button(onClick = { navController.navigate(DetailRoute(item.id)) }) {
                 Text(item.nama)
             }
         }
