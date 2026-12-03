@@ -1,8 +1,10 @@
 package latihanvideo
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlin.system.measureTimeMillis
 
 suspend fun ambilRiwayat(): String {
@@ -13,6 +15,11 @@ suspend fun ambilRiwayat(): String {
 suspend fun ambilProfil(): String {
     delay(300)
     return "Profil tersedia"
+}
+
+suspend fun muatDetail(id: String): String = withContext(Dispatchers.IO) {
+    delay(500)
+    "Detail laporan $id"
 }
 
 fun main() = runBlocking {
@@ -35,4 +42,6 @@ fun main() = runBlocking {
         async { ambilProfil() }.await()
     }
     println("Async await berurutan: ${sequentialAsyncTime}ms")
+
+    println(muatDetail("1"))
 }
