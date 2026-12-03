@@ -26,6 +26,7 @@ fun Bagian1NavHost() {
         }
         composable<Profil> { LayarTujuan(navController, "Profil") }
         composable<Pengaturan> { LayarTujuan(navController, "Pengaturan") }
+        composable<ContohRute> { LayarTujuan(navController, "Contoh Serializable") }
     }
 }
 
@@ -47,6 +48,9 @@ private fun LayarTujuan(navController: NavHostController, judul: String) {
         }
         Button(onClick = { navController.navigate(Pengaturan) }) {
             Text("Pengaturan")
+        }
+        Button(onClick = { navController.navigate(ContohRute) }) {
+            Text("Contoh Serializable")
         }
         Button(onClick = { navController.popBackStack() }) {
             Text("Kembali")

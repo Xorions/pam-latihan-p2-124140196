@@ -16,3 +16,6 @@ data object Profil
 
 @Serializable
 data object Pengaturan
+
+@Serializable
+data object ContohRute
