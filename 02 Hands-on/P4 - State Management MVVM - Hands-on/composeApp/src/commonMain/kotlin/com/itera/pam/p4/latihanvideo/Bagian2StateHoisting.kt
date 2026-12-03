@@ -2,6 +2,7 @@ package com.itera.pam.p4.latihanvideo
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,5 +33,12 @@ fun FormLaporanHoisted() {
         KolomTeks("Judul", judul, onUbah = { judul = it })
         KolomTeks("Lokasi", lokasi, onUbah = { lokasi = it })
         KolomTeks("Deskripsi", deskripsi, onUbah = { deskripsi = it })
+        Button(onClick = {
+            judul = ""
+            lokasi = ""
+            deskripsi = ""
+        }) {
+            Text("Kosongkan")
+        }
     }
 }
