@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
 fun FormLaporanVariabelBiasa() {
@@ -40,6 +41,39 @@ fun FormLaporanTanpaRemember() {
     OutlinedTextField(
         value = judul,
         onValueChange = { judul = it },
+        label = { Text("Judul laporan") }
+    )
+}
+
+@Composable
+fun FormLaporanSaveable() {
+    var judul by rememberSaveable { mutableStateOf("") }
+
+    OutlinedTextField(
+        value = judul,
+        onValueChange = { judul = it },
+        label = { Text("Judul laporan") }
+    )
+}
+
+@Composable
+fun FormLaporanDenganStateObjek() {
+    val state = remember { mutableStateOf("") }
+
+    OutlinedTextField(
+        value = state.value,
+        onValueChange = { state.value = it },
+        label = { Text("Judul laporan") }
+    )
+}
+
+@Composable
+fun FormLaporanDenganPasanganState() {
+    val (value, setValue) = remember { mutableStateOf("") }
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = setValue,
         label = { Text("Judul laporan") }
     )
 }
