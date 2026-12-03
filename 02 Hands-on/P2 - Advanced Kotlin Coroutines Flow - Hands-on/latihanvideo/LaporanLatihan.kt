@@ -22,3 +22,5 @@ fun StatusLaporan.label(): String = when (this) {
 }
 
 fun Laporan.ringkas(): String = "$judul (${status.label()})"
+
+fun Laporan.adaFoto(): Boolean = fotoUrl != null
