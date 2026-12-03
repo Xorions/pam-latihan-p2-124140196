@@ -23,22 +23,43 @@ fun KolomTeks(label: String, nilai: String, onUbah: (String) -> Unit) {
 }
 
 @Composable
-fun FormLaporanHoisted() {
+fun FormLaporanHoisted(
+    judul: String,
+    lokasi: String,
+    deskripsi: String,
+    onJudulUbah: (String) -> Unit,
+    onLokasiUbah: (String) -> Unit,
+    onDeskripsiUbah: (String) -> Unit,
+    onKosongkan: () -> Unit
+) {
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text("Form laporan")
+        KolomTeks("Judul", judul, onJudulUbah)
+        KolomTeks("Lokasi", lokasi, onLokasiUbah)
+        KolomTeks("Deskripsi", deskripsi, onDeskripsiUbah)
+        Button(onClick = onKosongkan) {
+            Text("Kosongkan")
+        }
+    }
+}
+
+@Composable
+fun LayarFormLaporan() {
     var judul by remember { mutableStateOf("") }
     var lokasi by remember { mutableStateOf("") }
     var deskripsi by remember { mutableStateOf("") }
 
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text("Form laporan")
-        KolomTeks("Judul", judul, onUbah = { judul = it })
-        KolomTeks("Lokasi", lokasi, onUbah = { lokasi = it })
-        KolomTeks("Deskripsi", deskripsi, onUbah = { deskripsi = it })
-        Button(onClick = {
+    FormLaporanHoisted(
+        judul = judul,
+        lokasi = lokasi,
+        deskripsi = deskripsi,
+        onJudulUbah = { judul = it },
+        onLokasiUbah = { lokasi = it },
+        onDeskripsiUbah = { deskripsi = it },
+        onKosongkan = {
             judul = ""
             lokasi = ""
             deskripsi = ""
-        }) {
-            Text("Kosongkan")
         }
-    }
+    )
 }
