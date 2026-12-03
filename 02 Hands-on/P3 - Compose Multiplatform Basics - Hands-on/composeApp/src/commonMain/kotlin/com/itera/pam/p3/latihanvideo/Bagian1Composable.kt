@@ -7,3 +7,13 @@ import androidx.compose.runtime.Composable
 fun SapaanPelapor(nama: String) {
     Text(text = "Halo, $nama")
 }
+
+fun panggilDariFungsiBiasa(): @Composable () -> Unit = {
+    SapaanPelapor("Pelapor")
+}
+
+@Composable
+fun PanggilDariFungsiBiasaWrapper() {
+    val sapaan = panggilDariFungsiBiasa()
+    sapaan()
+}
