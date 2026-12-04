@@ -49,6 +49,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.datastore.preferences.core)
             implementation(libs.sqldelight.runtime)
             implementation(libs.sqldelight.coroutines)
         }
