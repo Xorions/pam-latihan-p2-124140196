@@ -7,3 +7,7 @@ fun artiStatus(kode: Int): String = when (kode) {
     in 500..599 -> "Kesalahan server"
     else -> "Kode status tidak dikenal"
 }
+
+fun main() {
+    println(artiStatus(301))
+}
