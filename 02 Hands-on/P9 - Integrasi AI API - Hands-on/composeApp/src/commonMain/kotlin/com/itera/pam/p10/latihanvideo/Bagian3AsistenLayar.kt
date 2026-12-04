@@ -98,6 +98,15 @@ class AsistenGemini(
     }
 }
 
+class AsistenGagal : AsistenLaporan {
+    override suspend fun beriSaran(
+        judulTugas: String,
+        deskripsiTugas: String
+    ): Result<SaranLaporan> = Result.failure(
+        Exception("Layanan AI sedang tidak tersedia")
+    )
+}
+
 @Composable
 fun LayarAsisten(
     state: AsistenUiState,

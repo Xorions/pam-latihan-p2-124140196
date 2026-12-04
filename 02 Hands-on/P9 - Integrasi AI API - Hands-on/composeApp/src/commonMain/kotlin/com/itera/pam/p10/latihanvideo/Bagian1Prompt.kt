@@ -31,10 +31,9 @@ fun susunPromptTugas(judulTugas: String, deskripsiTugas: String): String {
         Format Keluaran JSON:
         Balas hanya dengan satu objek JSON valid tanpa markdown atau teks tambahan, menggunakan semua properti berikut:
         {
-          "ringkasan": "inti tugas dalam satu atau dua kalimat",
-          "langkahPengerjaan": ["langkah yang dapat dikerjakan mahasiswa"],
-          "prioritas": "Rendah, Sedang, atau Tinggi",
-          "pertanyaanKlarifikasi": ["pertanyaan jika ada informasi yang belum jelas"]
+          "kategori": "kategori tugas",
+          "urgensi": "Rendah, Sedang, atau Tinggi",
+          "ringkasanTindakan": "saran tindakan belajar yang praktis"
         }
     """.trimIndent()
 }
