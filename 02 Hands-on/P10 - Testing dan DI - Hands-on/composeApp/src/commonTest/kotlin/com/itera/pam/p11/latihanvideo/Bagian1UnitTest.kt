@@ -42,3 +42,11 @@ class FormLaporanUiStateTest {
         assertFalse(bisaKirim)
     }
 }
+
+fun contohPengujianDenganCheck() {
+    val formValid = FormLaporanUiState(judul = "Laporan kegiatan", lokasi = "Gedung A")
+    check(formValid.bisaKirim)
+
+    val formTidakValid = FormLaporanUiState(judul = "", lokasi = "Gedung A")
+    check(!formTidakValid.bisaKirim)
+}
