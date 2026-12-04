@@ -61,3 +61,87 @@ class FormLaporanViewModelTest {
         assertTrue(sumber.laporanTerkirim.isEmpty())
     }
 }
+
+data class SaranLaporan(
+    val kategori: String,
+    val urgensi: String,
+    val ringkasanTindakan: String
+)
+
+interface AsistenLaporan {
+    suspend fun beriSaran(judulTugas: String, deskripsiTugas: String): Result<SaranLaporan>
+}
+
+class AsistenPalsu(
+    private val saran: SaranLaporan = SaranLaporan(
+        kategori = "Tugas kuliah",
+        urgensi = "Sedang",
+        ringkasanTindakan = "Susun langkah pengerjaan."
+    )
+) : AsistenLaporan {
+    override suspend fun beriSaran(
+        judulTugas: String,
+        deskripsiTugas: String
+    ): Result<SaranLaporan> = Result.success(saran)
+}
+
+class AsistenGagal : AsistenLaporan {
+    override suspend fun beriSaran(
+        judulTugas: String,
+        deskripsiTugas: String
+    ): Result<SaranLaporan> = Result.failure(Exception("Layanan AI sedang tidak tersedia"))
+}
+
+sealed interface AsistenUiState {
+    data object Awal : AsistenUiState
+    data object Memuat : AsistenUiState
+    data class Berhasil(val saran: SaranLaporan) : AsistenUiState
+    data class Gagal(val pesan: String) : AsistenUiState
+}
+
+class AsistenViewModel(private val asisten: AsistenLaporan) {
+    var state: AsistenUiState = AsistenUiState.Awal
+        private set
+
+    suspend fun mintaSaran(judulTugas: String, deskripsiTugas: String) {
+        state = AsistenUiState.Memuat
+        state = asisten.beriSaran(judulTugas, deskripsiTugas).fold(
+            onSuccess = { AsistenUiState.Berhasil(it) },
+            onFailure = { AsistenUiState.Gagal(it.message ?: "Terjadi kesalahan") }
+        )
+    }
+}
+
+class AsistenViewModelTest {
+    @Test
+    fun keadaanAwalAdalahAwal() {
+        val viewModel = AsistenViewModel(AsistenPalsu())
+        assertEquals(AsistenUiState.Awal, viewModel.state)
+    }
+
+    @Test
+    fun permintaanBerhasilMenampilkanSaran() = runTest {
+        val saran = SaranLaporan(
+            kategori = "Tugas kuliah",
+            urgensi = "Sedang",
+            ringkasanTindakan = "Susun jadwal pengerjaan."
+        )
+        val viewModel = AsistenViewModel(AsistenPalsu(saran))
+
+        viewModel.mintaSaran("Laporan", "Buat laporan kegiatan")
+
+        assertEquals(AsistenUiState.Berhasil(saran), viewModel.state)
+    }
+
+    @Test
+    fun permintaanGagalMenampilkanGagal() = runTest {
+        val viewModel = AsistenViewModel(AsistenGagal())
+
+        viewModel.mintaSaran("Laporan", "Buat laporan kegiatan")
+
+        assertEquals(
+            AsistenUiState.Gagal("Layanan AI sedang tidak tersedia"),
+            viewModel.state
+        )
+    }
+}
