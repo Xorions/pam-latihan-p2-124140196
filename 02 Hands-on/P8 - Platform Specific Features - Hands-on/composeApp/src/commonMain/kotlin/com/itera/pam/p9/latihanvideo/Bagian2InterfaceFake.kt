@@ -21,3 +21,20 @@ class PemberitahuPalsu : Pemberitahu {
         pesanTerkirim.add(pesan)
     }
 }
+
+data class JadwalPengingat(
+    val judulTugas: String,
+    val waktuPengingat: String
+)
+
+interface PengingatJadwal {
+    fun jadwalkan(jadwal: JadwalPengingat)
+}
+
+class PengingatJadwalPalsu : PengingatJadwal {
+    val jadwalTersimpan = mutableListOf<JadwalPengingat>()
+
+    override fun jadwalkan(jadwal: JadwalPengingat) {
+        jadwalTersimpan.add(jadwal)
+    }
+}
