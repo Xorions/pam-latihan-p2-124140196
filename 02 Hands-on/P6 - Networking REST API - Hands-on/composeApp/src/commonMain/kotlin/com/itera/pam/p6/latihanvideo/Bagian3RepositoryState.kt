@@ -64,6 +64,7 @@ sealed interface DaftarUiState {
     data object Memuat : DaftarUiState
     data class Berhasil(val data: List<LaporanModel>) : DaftarUiState
     data class Gagal(val pesan: String) : DaftarUiState
+    data object Kosong : DaftarUiState
 }
 
 @Composable
@@ -74,7 +75,8 @@ fun LayarDaftarJaringan(sumber: SumberLaporanJaringan) {
     suspend fun muat() {
         state = DaftarUiState.Memuat
         state = try {
-            DaftarUiState.Berhasil(sumber.muatDaftar())
+            val data = sumber.muatDaftar()
+            if (data.isEmpty()) DaftarUiState.Kosong else DaftarUiState.Berhasil(data)
         } catch (error: Exception) {
             DaftarUiState.Gagal(pesanUntuk(error))
         }
@@ -87,16 +89,13 @@ fun LayarDaftarJaringan(sumber: SumberLaporanJaringan) {
     Column(modifier = Modifier.padding(16.dp)) {
         when (val currentState = state) {
             DaftarUiState.Memuat -> CircularProgressIndicator()
+            DaftarUiState.Kosong -> Text("Belum ada laporan")
             is DaftarUiState.Berhasil -> {
-                if (currentState.data.isEmpty()) {
-                    Text("Belum ada laporan")
-                } else {
-                    LazyColumn {
-                        items(currentState.data) { laporan ->
-                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                                Text(laporan.title)
-                                Text(if (laporan.completed) "Selesai" else "Belum selesai")
-                            }
+                LazyColumn {
+                    items(currentState.data) { laporan ->
+                        Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                            Text(laporan.title)
+                            Text(if (laporan.completed) "Selesai" else "Belum selesai")
                         }
                     }
                 }
