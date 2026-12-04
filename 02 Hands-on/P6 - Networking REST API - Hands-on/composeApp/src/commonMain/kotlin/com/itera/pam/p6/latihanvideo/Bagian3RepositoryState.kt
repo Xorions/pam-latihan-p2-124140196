@@ -1,5 +1,24 @@
 package com.itera.pam.p6.latihanvideo
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+
 data class LaporanModel(
     val id: Int?,
     val title: String,
@@ -38,5 +57,95 @@ class SumberLaporanJaringan(private val api: LaporanApi) {
         "Laporan terkirim"
     } catch (error: Exception) {
         pesanUntuk(error)
+    }
+}
+
+sealed interface DaftarUiState {
+    data object Memuat : DaftarUiState
+    data class Berhasil(val data: List<LaporanModel>) : DaftarUiState
+    data class Gagal(val pesan: String) : DaftarUiState
+}
+
+@Composable
+fun LayarDaftarJaringan(sumber: SumberLaporanJaringan) {
+    var state by remember { mutableStateOf<DaftarUiState>(DaftarUiState.Memuat) }
+    val scope = rememberCoroutineScope()
+
+    suspend fun muat() {
+        state = DaftarUiState.Memuat
+        state = try {
+            DaftarUiState.Berhasil(sumber.muatDaftar())
+        } catch (error: Exception) {
+            DaftarUiState.Gagal(pesanUntuk(error))
+        }
+    }
+
+    LaunchedEffect(sumber) {
+        muat()
+    }
+
+    Column(modifier = Modifier.padding(16.dp)) {
+        when (val currentState = state) {
+            DaftarUiState.Memuat -> CircularProgressIndicator()
+            is DaftarUiState.Berhasil -> {
+                if (currentState.data.isEmpty()) {
+                    Text("Belum ada laporan")
+                } else {
+                    LazyColumn {
+                        items(currentState.data) { laporan ->
+                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                                Text(laporan.title)
+                                Text(if (laporan.completed) "Selesai" else "Belum selesai")
+                            }
+                        }
+                    }
+                }
+            }
+            is DaftarUiState.Gagal -> {
+                Text(currentState.pesan)
+                Button(onClick = { scope.launch { muat() } }) {
+                    Text("Coba lagi")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FormLaporanJaringan(
+    sumber: SumberLaporanJaringan,
+    onSelesai: () -> Unit
+) {
+    var judul by remember { mutableStateOf("") }
+    var pesan by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    fun kirim() {
+        scope.launch {
+            pesan = sumber.kirim(
+                LaporanDto(
+                    title = judul,
+                    completed = false,
+                    userId = 1
+                )
+            )
+            if (pesan == "Laporan terkirim") {
+                onSelesai()
+            }
+        }
+    }
+
+    Column(modifier = Modifier.padding(16.dp)) {
+        TextField(
+            value = judul,
+            onValueChange = { judul = it },
+            label = { Text("Judul laporan") }
+        )
+        if (pesan.isNotEmpty()) {
+            Text(pesan)
+        }
+        Button(onClick = { kirim() }, enabled = judul.isNotBlank()) {
+            Text("Kirim")
+        }
     }
 }
