@@ -13,46 +13,90 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.itera.pam.p10.MockAiRepository
+import com.itera.pam.p10.AiRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
-// Hands-on 2: Prompt Engineering — System Instruction
-// Tugas: lengkapi buildPrompt() agar menambahkan instruksi "system" di depan
-// pertanyaan pengguna, supaya gaya jawaban AI konsisten.
+@Serializable
+data class JawabanTerstruktur(
+    val jawaban: String,
+    val poinPenting: List<String>
+)
 
 fun buildPrompt(userInput: String): String {
-    // TODO 1: Buat systemInstruction, misalnya:
-    //   "Kamu adalah asisten yang menjawab singkat, maksimal 2 kalimat, dalam Bahasa Indonesia."
-    // TODO 2: Gabungkan systemInstruction + userInput jadi satu prompt lengkap
-    //         (mis. dipisah baris kosong), lalu return hasilnya.
-
-    return userInput // TODO: masih mengembalikan input mentah, belum ada instruksi sistem
+    val systemInstruction = """
+        Kamu adalah asisten belajar yang menjawab dalam Bahasa Indonesia.
+        Balas hanya dengan JSON valid tanpa markdown menggunakan bentuk:
+        {"jawaban":"ringkasan jawaban","poinPenting":["poin 1","poin 2"]}
+        Isi jawaban dengan ringkas dan gunakan poinPenting untuk konsep utama.
+    """.trimIndent()
+    return "$systemInstruction\n\nPertanyaan pengguna:\n${userInput.trim()}"
 }
 
-private val mockRepository = MockAiRepository()
+fun parseJawabanTerstruktur(json: String): JawabanTerstruktur =
+    Json { ignoreUnknownKeys = true }.decodeFromString<JawabanTerstruktur>(json)
+
+private class MockStructuredAiRepository : AiRepository {
+    override suspend fun ask(prompt: String): Result<String> {
+        delay(700)
+        val pertanyaan = prompt.substringAfter("Pertanyaan pengguna:").trim()
+        val hasil = JawabanTerstruktur(
+            jawaban = "Jawaban simulasi untuk: $pertanyaan",
+            poinPenting = listOf("Pahami konsep utama", "Coba contoh sederhana")
+        )
+        return Result.success(Json.encodeToString(hasil))
+    }
+}
+
+private val mockRepository = MockStructuredAiRepository()
 
 @Composable
 fun Handson2Screen() {
     var input by remember { mutableStateOf("Apa itu Kotlin Multiplatform?") }
     var promptPreview by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Hands-on 2: Prompt Engineering")
-        OutlinedTextField(value = input, onValueChange = { input = it }, label = { Text("Pertanyaan") })
-        Button(onClick = {
-            promptPreview = buildPrompt(input)
-            scope.launch {
-                answer = mockRepository.ask(promptPreview).getOrElse { "Error: ${it.message}" }
-            }
-        }) {
-            Text("Kirim (dengan System Instruction)")
+        Text("Hands-on 2: Structured JSON Output")
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            label = { Text("Pertanyaan") },
+            enabled = !isLoading
+        )
+        Button(
+            onClick = {
+                promptPreview = buildPrompt(input)
+                scope.launch {
+                    isLoading = true
+                    answer = mockRepository.ask(promptPreview).fold(
+                        onSuccess = { output ->
+                            runCatching { parseJawabanTerstruktur(output) }
+                                .fold(
+                                    onSuccess = { parsed ->
+                                        "${parsed.jawaban}\n\nPoin penting:\n${parsed.poinPenting.joinToString("\n") { "• $it" }}"
+                                    },
+                                    onFailure = { "Output JSON tidak valid: ${it.message}" }
+                                )
+                        },
+                        onFailure = { "Gagal: ${it.message}" }
+                    )
+                    isLoading = false
+                }
+            },
+            enabled = input.isNotBlank() && !isLoading
+        ) {
+            Text("Kirim")
         }
-
-        Text("Prompt yang dikirim ke AI:")
-        Text(promptPreview.ifBlank { "(belum dikirim)" })
-        Text("Jawaban AI (mock):")
-        Text(answer.ifBlank { "(belum ada jawaban)" })
+        Text("Prompt:")
+        Text(promptPreview.ifBlank { "Belum ada prompt." })
+        Text("Hasil:")
+        Text(answer.ifBlank { "Belum ada jawaban." })
     }
 }
