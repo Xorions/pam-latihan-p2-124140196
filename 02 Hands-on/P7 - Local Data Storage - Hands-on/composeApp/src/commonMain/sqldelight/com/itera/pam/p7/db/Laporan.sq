@@ -1,0 +1,17 @@
+CREATE TABLE Laporan (
+    id INTEGER NOT NULL PRIMARY KEY,
+    judul TEXT NOT NULL,
+    isi TEXT NOT NULL
+);
+
+semua:
+SELECT * FROM Laporan ORDER BY id;
+
+byId:
+SELECT * FROM Laporan WHERE id = ?;
+
+simpan:
+INSERT OR REPLACE INTO Laporan(id, judul, isi) VALUES (?, ?, ?);
+
+hapusSemua:
+DELETE FROM Laporan;
