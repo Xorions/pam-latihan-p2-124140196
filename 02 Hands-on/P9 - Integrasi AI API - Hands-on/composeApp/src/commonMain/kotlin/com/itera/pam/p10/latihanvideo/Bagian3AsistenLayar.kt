@@ -8,6 +8,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.ktor.client.HttpClient
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 interface AsistenLaporan {
     suspend fun beriSaran(judulTugas: String, deskripsiTugas: String): Result<SaranLaporan>
@@ -31,6 +40,62 @@ class AsistenPalsu : AsistenLaporan {
             ringkasanTindakan = "Buat langkah pengerjaan untuk $judulTugas berdasarkan deskripsi tugas."
         )
     )
+}
+
+class AsistenGemini(
+    private val apiKey: String,
+    private val client: HttpClient
+) : AsistenLaporan {
+    override suspend fun beriSaran(
+        judulTugas: String,
+        deskripsiTugas: String
+    ): Result<SaranLaporan> {
+        if (apiKey.isBlank()) {
+            return Result.failure(IllegalArgumentException("API key Gemini belum diatur."))
+        }
+
+        return try {
+            val request = GeminiRequest(
+                contents = listOf(
+                    ContentDto(
+                        parts = listOf(
+                            PartDto(text = susunPromptTugas(judulTugas, deskripsiTugas))
+                        )
+                    )
+                ),
+                generationConfig = GenerationConfigDto(
+                    responseMimeType = "application/json",
+                    responseSchema = SKEMA_SARAN
+                )
+            )
+            val response = client.post(
+                "https://generativelanguage.googleapis.com/v1beta/models/" +
+                    "gemini-2.5-flash:generateContent?key=$apiKey"
+            ) {
+                contentType(ContentType.Application.Json)
+                setBody(Json.encodeToString(request))
+            }
+            if (response.status.value !in 200..299) {
+                return Result.failure(
+                    IllegalStateException("Gemini API merespons HTTP ${response.status.value}.")
+                )
+            }
+
+            val json = Json { ignoreUnknownKeys = true }
+            val geminiResponse = json.decodeFromString<GeminiResponse>(response.bodyAsText())
+            val output = geminiResponse.candidates
+                ?.firstOrNull()
+                ?.content
+                ?.parts
+                ?.firstOrNull()
+                ?.text
+                ?.takeIf { it.isNotBlank() }
+                ?: return Result.failure(IllegalStateException("Gemini tidak mengirim saran."))
+            Result.success(json.decodeFromString<SaranLaporan>(output))
+        } catch (error: Exception) {
+            Result.failure(error)
+        }
+    }
 }
 
 @Composable
