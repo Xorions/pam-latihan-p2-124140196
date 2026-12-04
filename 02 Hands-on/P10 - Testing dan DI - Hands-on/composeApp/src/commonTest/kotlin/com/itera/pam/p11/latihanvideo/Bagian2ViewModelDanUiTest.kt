@@ -1,5 +1,23 @@
 package com.itera.pam.p11.latihanvideo
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -143,5 +161,56 @@ class AsistenViewModelTest {
             AsistenUiState.Gagal("Layanan AI sedang tidak tersedia"),
             viewModel.state
         )
+    }
+}
+
+@Composable
+private fun FormLaporanUi() {
+    var form by remember { mutableStateOf(FormLaporanUiState()) }
+    var terkirim by remember { mutableStateOf(false) }
+
+    Column {
+        OutlinedTextField(
+            value = form.judul,
+            onValueChange = { form = form.copy(judul = it) },
+            label = { Text("Judul") },
+            modifier = Modifier.testTag("judul")
+        )
+        OutlinedTextField(
+            value = form.lokasi,
+            onValueChange = { form = form.copy(lokasi = it) },
+            label = { Text("Lokasi") },
+            modifier = Modifier.testTag("lokasi")
+        )
+        OutlinedTextField(
+            value = form.deskripsi,
+            onValueChange = { form = form.copy(deskripsi = it) },
+            label = { Text("Deskripsi") },
+            modifier = Modifier.testTag("deskripsi")
+        )
+        Button(
+            onClick = { terkirim = true },
+            enabled = form.bisaKirim
+        ) {
+            Text("Kirim")
+        }
+        if (terkirim) {
+            Text("Laporan terkirim")
+        }
+    }
+}
+
+class FormLaporanUiTest {
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun formDapatDiisiDanDikirim() = runComposeUiTest {
+        setContent { FormLaporanUi() }
+
+        onNodeWithTag("judul").performTextInput("Tugas kelompok")
+        onNodeWithTag("lokasi").performTextInput("Gedung A")
+        onNodeWithTag("deskripsi").performTextInput("Menyusun laporan")
+        onNodeWithText("Kirim").performClick()
+
+        onNodeWithText("Laporan terkirim").assertIsDisplayed()
     }
 }
